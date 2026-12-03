@@ -10,7 +10,7 @@ const app = document.querySelector('#app');
 // Must match the delivery fee used by public.place_order() in the SQL migration.
 const DELIVERY_FEE = 25;
 const CATEGORIES = ['All', 'Burgers', 'Pizza', 'Pasta', 'Sandwiches', 'Desserts', 'Drinks'];
-const STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Ready', 'Delivered', 'Cancelled'];
+const STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Ready','completed' ,'Delivered', 'Cancelled'];
 const PAGES = ['menu', 'cart', 'checkout', 'orders', 'account', 'staff'];
 const CART_KEY = 'cairobites_cart_v1';
 const DETAILS_KEY = 'cairobites_details_v1';
@@ -295,9 +295,27 @@ window.goCheckout = () => {
 };
 
 window.setOrderStatus = async (id, status) => {
-  const { error } = await supabase.from('orders').update({ status }).eq('id', id);
-  if (error) { toast(`Could not update order: ${error.message}`, 'error'); await loadStaff(); return; }
-  toast(`Order #${id} → ${status}`, 'success');
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status })
+    .eq('id', id)
+    .select('id, status')
+    .single();
+
+  if (error || !data) {
+    toast(Could not update order: ${error?.message || 'No order was updated.'}, 'error');
+    await loadStaff();
+    return;
+  }
+
+  if (staffOrders) {
+    staffOrders = staffOrders.map((order) =>
+      order.id === id ? { ...order, status: data.status } : order
+    );
+    renderKeepScroll();
+  }
+
+  toast(Order #${id} marked ${status}., 'success');
 };
 
 window.logout = async () => {
